@@ -101,14 +101,14 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getFirestore, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // VUL HIER DE CONFIGURATIE VAN JE FIREBASE WEB-APP IN.
+  // Firebase-project: echt-of-fake
   const firebaseConfig = {
-    apiKey: "AIzaSyDK04oYlCJjFYVRGQ-StVMIgHQy12mZcpo",
-    authDomain: "de-mol-qr.firebaseapp.com",
-    projectId: "de-mol-qr",
-    storageBucket: "de-mol-qr.firebasestorage.app",
-    messagingSenderId: "923113589790",
-    appId: "1:923113589790:web:acc572742407fbc67ab20f"
+    apiKey: "AIzaSyBGax9UaNq973heNW0cuAOiRl_k-ToNpZU",
+    authDomain: "echt-of-fake.firebaseapp.com",
+    projectId: "echt-of-fake",
+    storageBucket: "echt-of-fake.firebasestorage.app",
+    messagingSenderId: "709549594058",
+    appId: "1:709549594058:web:cc45c8c489d28bcf22eb33"
   };
 
   const $ = id => document.getElementById(id);
@@ -116,14 +116,8 @@
   let db, userName = "", isHost = false, unsubGame = null, unsubVotes = null, unsubPeople = null;
   let gameData = null, voteData = [], peopleData = [];
 
-  const configReady = Object.values(firebaseConfig).every(v => v && !v.startsWith("VUL_HIER"));
-  if (!configReady) {
-    $("loginError").textContent = "De Firebase-configuratie moet nog ingevuld worden in index.html. Zie LEESMIJ.txt in het downloadpakket.";
-    $("join").disabled = true;
-  } else {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-  }
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
 
   const gameRef = () => doc(db, "echtOfFake", "spel");
   const votesRef = () => collection(db, "echtOfFake", "spel", "stemmen");
