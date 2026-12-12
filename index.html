@@ -91,15 +91,19 @@
       <p class="notice">Je kan ook de gewone schermafbeeldingfunctie van je gsm gebruiken.</p>
     </div>
     <div class="card">
-      <b>Deelnemers</b>
+      <div class="row">
+        <b>Deelnemers beheren</b>
+        <button id="addPerson" class="primary small" style="width:auto;padding:9px 12px">+ Toevoegen</button>
+      </div>
       <div id="people" class="muted">Nog niemand aangemeld.</div>
+      <p class="notice">Je kan namen aanpassen of deelnemers verwijderen. Dit wijzigt geen eerder opgeslagen stemmen.</p>
     </div>
   </section>
 </main>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, collection, getDocs, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   // Firebase-project: echt-of-fake
   const firebaseConfig = {
@@ -197,9 +201,68 @@
         $("results").innerHTML = '<p class="muted">Na STOP verschijnen hier de namen en stemmen.</p>';
         $("download").disabled = true;
       }
-      $("people").textContent = peopleData.length ? peopleData.map(p=>p.name).join(" · ") : "Nog niemand aangemeld.";
+      $("people").innerHTML = "";
+      if (!peopleData.length) {
+        $("people").textContent = "Nog niemand aangemeld.";
+      } else {
+        for (const person of peopleData) {
+          const line = document.createElement("div");
+          line.className = "row";
+          const name = document.createElement("span");
+          name.textContent = person.name;
+          name.style.flex = "1";
+          const edit = document.createElement("button");
+          edit.textContent = "Bewerk";
+          edit.className = "primary small";
+          edit.style.width = "auto";
+          edit.style.padding = "8px 10px";
+          edit.onclick = () => editPerson(person);
+          const remove = document.createElement("button");
+          remove.textContent = "Verwijder";
+          remove.className = "danger small";
+          remove.style.width = "auto";
+          remove.style.padding = "8px 10px";
+          remove.onclick = () => removePerson(person);
+          line.append(name, edit, remove);
+          $("people").append(line);
+        }
+      }
     }
   }
+
+  async function addPerson() {
+    if (gameData?.active && !gameData.locked) { alert("Je kan geen deelnemers beheren tijdens een stemming."); return; }
+    const name = prompt("Naam van de nieuwe deelnemer:");
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    const id = safeId(clean);
+    if (peopleData.some(p => safeId(p.name) === id)) { alert("Deze naam bestaat al."); return; }
+    await setDoc(doc(peopleRef(), id), { name: clean, joinedAt: serverTimestamp(), addedByHost: true });
+  }
+
+  async function editPerson(person) {
+    if (gameData?.active && !gameData.locked) { alert("Je kan geen deelnemers beheren tijdens een stemming."); return; }
+    const name = prompt("Wijzig de naam van " + person.name + ":", person.name);
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    const oldId = safeId(person.name), newId = safeId(clean);
+    if (newId !== oldId && peopleData.some(p => safeId(p.name) === newId)) { alert("Deze naam bestaat al."); return; }
+    if (newId === oldId) {
+      await updateDoc(doc(peopleRef(), oldId), { name: clean });
+    } else {
+      await setDoc(doc(peopleRef(), newId), { ...person, name: clean, updatedAt: serverTimestamp() });
+      await deleteDoc(doc(peopleRef(), oldId));
+    }
+  }
+
+  async function removePerson(person) {
+    if (gameData?.active && !gameData.locked) { alert("Je kan geen deelnemers beheren tijdens een stemming."); return; }
+    if (person.name.toLocaleLowerCase("nl-BE") === "hans") { alert("De presentator Hans kan niet via dit scherm verwijderd worden."); return; }
+    if (!confirm("Deelnemer " + person.name + " verwijderen? Eerdere stemmen blijven ongewijzigd.")) return;
+    await deleteDoc(doc(peopleRef(), safeId(person.name)));
+  }
+
+  $("addPerson").onclick = addPerson;
 
   async function cast(choice) {
     if (!gameData?.active || gameData.locked) return;

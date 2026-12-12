@@ -1,0 +1,39 @@
+ECHT OF FAKE – STARTPAKKET
+
+Inhoud
+- index.html: de smartphone-webapp
+- firestore.rules: tijdelijke testregels voor Firestore
+
+Belangrijk
+De Firebase-configuratie van het aparte project echt-of-fake is ingevuld. Dit staat volledig los van het eerdere project de-mol-qr. Controleer of Cloud Firestore in het project echt-of-fake actief is. De app gebruikt standaard de Firestore-database '(default)'.
+De naam 'Hans' geeft in deze prototypeversie het presentatorscherm. Dit is nog geen beveiligde beheerder-login.
+Gebruik de app eerst alleen in een besloten testgroep. Voor publiek gebruik moeten de beheerder en stemacties server-side beveiligd worden.
+
+Firebase instellen
+1. Open https://console.firebase.google.com/project/echt-of-fake/firestore en maak Cloud Firestore aan als dat nog niet gebeurd is (kies de database '(default)').
+2. Ga naar Firestore > Rules en publiceer de inhoud van firestore.rules voor de eerste test.
+3. Upload index.html naar een GitHub-repository en activeer GitHub Pages via Settings > Pages.
+
+Spelen
+1. Open de GitHub Pages-link op Hans' smartphone.
+2. Hans meldt zich aan met de naam Hans.
+3. Andere deelnemers openen dezelfde link via een QR-code en geven hun naam in.
+4. Hans drukt START; iedereen kan ECHT of FAKE kiezen.
+5. Hans drukt STOP; stemmen worden vergrendeld en het overzicht verschijnt.
+6. Hans drukt RESET voor een volgende ronde. Deelnemers blijven aangemeld.
+
+QR-code
+Maak een QR-code van de uiteindelijke GitHub Pages-link. De QR-code hoeft niet te veranderen.
+
+Nog te verbeteren voor de definitieve versie
+- Beveiligde beheerderstoegang voor Hans (niet alleen op basis van de naam).
+- Betrouwbare deelnemersidentiteit, zodat dezelfde persoon niet onder meerdere namen kan stemmen.
+- Screenshot/export van het resultatenoverzicht als echte afbeelding.
+- Afhandeling van dubbele namen en opnieuw verbinden na netwerkonderbreking.
+
+
+Deelnemersbeheer
+- In het beheerdersscherm kan Hans deelnemers toevoegen, hernoemen en verwijderen.
+- Deelnemersbeheer is geblokkeerd zolang een stemming actief is.
+- Verwijderen of hernoemen past geen eerder opgeslagen stemmen aan.
+- Hans kan niet via de deelnemerslijst verwijderd worden.
