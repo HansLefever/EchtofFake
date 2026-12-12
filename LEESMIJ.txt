@@ -37,3 +37,9 @@ Deelnemersbeheer
 - Deelnemersbeheer is geblokkeerd zolang een stemming actief is.
 - Verwijderen of hernoemen past geen eerder opgeslagen stemmen aan.
 - Hans kan niet via de deelnemerslijst verwijderd worden.
+
+
+Live deelnemerslijst – bijgewerkt
+- De deelnemerslijst heeft nu een eigen directe Firestore-listener en wordt opnieuw getekend bij elke wijziging.
+- De lijst werkt ook bij als de spelstatus nog aan het laden is.
+- Als Firestore een listenerfout teruggeeft, wordt die zichtbaar in het deelnemersvak in plaats van stil te falen.

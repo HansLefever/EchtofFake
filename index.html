@@ -156,8 +156,14 @@
       render();
     });
     unsubPeople = onSnapshot(peopleRef(), snap => {
-      peopleData = snap.docs.map(d => d.data()).sort((a,b) => a.name.localeCompare(b.name,"nl"));
-      render();
+      peopleData = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a,b) => (a.name || "").localeCompare(b.name || "", "nl"));
+      renderPeopleList();
+      if (gameData) render();
+      else if (isHost) $("hostCount").textContent = "0 van " + peopleData.length + " deelnemers hebben gestemd.";
+    }, error => {
+      const peopleBox = $("people");
+      peopleBox.textContent = "De deelnemerslijst kan niet live worden bijgewerkt: " + error.message;
     });
   }
 
@@ -201,32 +207,36 @@
         $("results").innerHTML = '<p class="muted">Na STOP verschijnen hier de namen en stemmen.</p>';
         $("download").disabled = true;
       }
-      $("people").innerHTML = "";
-      if (!peopleData.length) {
-        $("people").textContent = "Nog niemand aangemeld.";
-      } else {
-        for (const person of peopleData) {
-          const line = document.createElement("div");
-          line.className = "row";
-          const name = document.createElement("span");
-          name.textContent = person.name;
-          name.style.flex = "1";
-          const edit = document.createElement("button");
-          edit.textContent = "Bewerk";
-          edit.className = "primary small";
-          edit.style.width = "auto";
-          edit.style.padding = "8px 10px";
-          edit.onclick = () => editPerson(person);
-          const remove = document.createElement("button");
-          remove.textContent = "Verwijder";
-          remove.className = "danger small";
-          remove.style.width = "auto";
-          remove.style.padding = "8px 10px";
-          remove.onclick = () => removePerson(person);
-          line.append(name, edit, remove);
-          $("people").append(line);
-        }
-      }
+    }
+  }
+
+  function renderPeopleList() {
+    if (!isHost || $("people") === null) return;
+    $("people").innerHTML = "";
+    if (!peopleData.length) {
+      $("people").textContent = "Nog niemand aangemeld.";
+      return;
+    }
+    for (const person of peopleData) {
+      const line = document.createElement("div");
+      line.className = "row";
+      const name = document.createElement("span");
+      name.textContent = person.name || "(naamloos)";
+      name.style.flex = "1";
+      const edit = document.createElement("button");
+      edit.textContent = "Bewerk";
+      edit.className = "primary small";
+      edit.style.width = "auto";
+      edit.style.padding = "8px 10px";
+      edit.onclick = () => editPerson(person);
+      const remove = document.createElement("button");
+      remove.textContent = "Verwijder";
+      remove.className = "danger small";
+      remove.style.width = "auto";
+      remove.style.padding = "8px 10px";
+      remove.onclick = () => removePerson(person);
+      line.append(name, edit, remove);
+      $("people").append(line);
     }
   }
 
