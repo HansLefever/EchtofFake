@@ -43,3 +43,9 @@ Live deelnemerslijst – bijgewerkt
 - De deelnemerslijst heeft nu een eigen directe Firestore-listener en wordt opnieuw getekend bij elke wijziging.
 - De lijst werkt ook bij als de spelstatus nog aan het laden is.
 - Als Firestore een listenerfout teruggeeft, wordt die zichtbaar in het deelnemersvak in plaats van stil te falen.
+
+
+Kerstcup / Kerst Battle-thema
+- De vormgeving gebruikt een donkere winterse achtergrond, ijsblauwe accenten, goud en rood.
+- Het aangeleverde Kerst Battle 2026-logo staat in kerst-battle-2026.webp.
+- Upload zowel index.html als kerst-battle-2026.webp naar de root van dezelfde GitHub Pages-repository.
