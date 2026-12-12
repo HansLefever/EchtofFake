@@ -49,3 +49,10 @@ Kerstcup / Kerst Battle-thema
 - De vormgeving gebruikt een donkere winterse achtergrond, ijsblauwe accenten, goud en rood.
 - Het aangeleverde Kerst Battle 2026-logo staat in kerst-battle-2026.webp.
 - Upload zowel index.html als kerst-battle-2026.webp naar de root van dezelfde GitHub Pages-repository.
+
+
+Logo hard-fix (cache-proof)
+- Het logo is nu maximaal 48 x 48 px, ook op mobiele schermen.
+- De afbeelding kreeg een nieuwe bestandsnaam: kb26-mark.webp.
+- Upload dus zowel index.html als kb26-mark.webp naar GitHub Pages.
+- Verwijder eventueel de oude kerst-battle-2026.webp uit de repository; die wordt niet meer gebruikt.
