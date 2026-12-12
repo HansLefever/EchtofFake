@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17263b">
+  <title>Echt of Fake</title>
+  <style>
+    :root { color-scheme: light; --navy:#17263b; --green:#237b55; --red:#b83c43; --bg:#f3f5f8; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:#182334; }
+    main { width:min(100%,560px); margin:auto; padding:18px 16px 36px; }
+    header { background:var(--navy); color:white; padding:22px 18px; border-radius:18px; margin:8px 0 18px; text-align:center; }
+    h1 { margin:0; font-size:1.8rem; letter-spacing:.03em }
+    .sub { opacity:.8; margin-top:5px; font-size:.92rem }
+    .card { background:white; border-radius:16px; padding:18px; margin:14px 0; box-shadow:0 2px 12px #17263b12; }
+    label { display:block; font-weight:650; margin-bottom:8px }
+    input { width:100%; padding:14px; border:1px solid #cbd3df; border-radius:12px; font:inherit; font-size:1rem; }
+    button { border:0; border-radius:13px; padding:15px 16px; width:100%; font:inherit; font-weight:750; font-size:1.05rem; cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    .primary { background:var(--navy); color:white }
+    .green { background:var(--green); color:white; min-height:104px; font-size:1.45rem }
+    .red { background:var(--red); color:white; min-height:104px; font-size:1.45rem }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .muted { color:#647184; font-size:.9rem }
+    .status { padding:12px; border-radius:12px; background:#edf1f6; margin:10px 0; }
+    .hidden { display:none !important }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #edf0f4; }
+    .row:last-child { border-bottom:0 }
+    .pill { border-radius:999px; padding:5px 10px; font-size:.82rem; font-weight:750; }
+    .pill.echt { color:#14583d; background:#dff3e8 }
+    .pill.fake { color:#8e252b; background:#fbe4e5 }
+    .pill.wait { color:#5d6572; background:#edf0f4 }
+    .actions { display:grid; gap:10px; }
+    .danger { background:#fff0f0; color:#a32e35; border:1px solid #f1c7c9 }
+    .small { font-size:.86rem }
+    .notice { font-size:.88rem; line-height:1.45; color:#5d6878 }
+    #qr { display:flex; justify-content:center; padding:10px; }
+    #qr img { max-width:210px; height:auto }
+    .count { font-size:2rem; font-weight:800; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ECHT OF FAKE?</h1>
+    <div class="sub">Iedereen stemt via zijn eigen smartphone</div>
+  </header>
+
+  <section id="login" class="card">
+    <label for="name">Jouw naam</label>
+    <input id="name" maxlength="30" autocomplete="name" placeholder="Geef je naam in">
+    <div style="height:12px"></div>
+    <button id="join" class="primary">Deelnemen</button>
+    <p class="notice">De presentator meldt zich aan met de naam <b>Hans</b>. Andere deelnemers geven hun eigen naam in.</p>
+    <p id="loginError" class="notice" role="alert"></p>
+  </section>
+
+  <section id="participant" class="hidden">
+    <div class="card">
+      <div><b id="hello"></b></div>
+      <div id="participantStatus" class="status">Wachten tot Hans het verhaal start.</div>
+      <div id="voteButtons" class="grid hidden">
+        <button id="voteTrue" class="green">ECHT</button>
+        <button id="voteFake" class="red">FAKE</button>
+      </div>
+      <div id="voted" class="status hidden">Je stem is geregistreerd. Wacht tot de stemming stopt.</div>
+    </div>
+  </section>
+
+  <section id="host" class="hidden">
+    <div class="card">
+      <b>Presentator: Hans</b>
+      <div id="hostStatus" class="status">Klaar voor het volgende verhaal.</div>
+      <div id="hostCount" class="muted">Nog geen actieve stemming.</div>
+      <div id="hostVoteButtons" class="grid hidden" style="margin-top:14px">
+        <button id="hostVoteTrue" class="green">ECHT</button>
+        <button id="hostVoteFake" class="red">FAKE</button>
+      </div>
+      <div id="hostVoted" class="status hidden">Je stem is geregistreerd.</div>
+      <div class="actions" style="margin-top:14px">
+        <button id="start" class="primary">START – nieuw verhaal</button>
+        <button id="stop" class="danger" disabled>STOP – stemmen vergrendelen</button>
+        <button id="reset" class="primary" disabled>RESET – volgende verhaal</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><b>Stemmenoverzicht</b><span id="voteCount" class="muted">0 stemmen</span></div>
+      <div id="results"><p class="muted">Na STOP verschijnen hier de namen en stemmen.</p></div>
+      <button id="download" class="primary small" style="margin-top:14px" disabled>Bewaar resultaten als afbeelding</button>
+      <p class="notice">Je kan ook de gewone schermafbeeldingfunctie van je gsm gebruiken.</p>
+    </div>
+    <div class="card">
+      <b>Deelnemers</b>
+      <div id="people" class="muted">Nog niemand aangemeld.</div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // VUL HIER DE CONFIGURATIE VAN JE FIREBASE WEB-APP IN.
+  const firebaseConfig = {
+    apiKey: "AIzaSyDK04oYlCJjFYVRGQ-StVMIgHQy12mZcpo",
+    authDomain: "de-mol-qr.firebaseapp.com",
+    projectId: "de-mol-qr",
+    storageBucket: "de-mol-qr.firebasestorage.app",
+    messagingSenderId: "923113589790",
+    appId: "1:923113589790:web:acc572742407fbc67ab20f"
+  };
+
+  const $ = id => document.getElementById(id);
+  const login = $("login"), participant = $("participant"), host = $("host");
+  let db, userName = "", isHost = false, unsubGame = null, unsubVotes = null, unsubPeople = null;
+  let gameData = null, voteData = [], peopleData = [];
+
+  const configReady = Object.values(firebaseConfig).every(v => v && !v.startsWith("VUL_HIER"));
+  if (!configReady) {
+    $("loginError").textContent = "De Firebase-configuratie moet nog ingevuld worden in index.html. Zie LEESMIJ.txt in het downloadpakket.";
+    $("join").disabled = true;
+  } else {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+  }
+
+  const gameRef = () => doc(db, "echtOfFake", "spel");
+  const votesRef = () => collection(db, "echtOfFake", "spel", "stemmen");
+  const peopleRef = () => collection(db, "echtOfFake", "spel", "deelnemers");
+  const safeId = name => name.trim().toLocaleLowerCase("nl-BE").replace(/[^a-z0-9_-]/g, "-").slice(0,40);
+
+  $("join").onclick = async () => {
+    const entered = $("name").value.trim();
+    if (!entered) { $("loginError").textContent = "Vul eerst je naam in."; return; }
+    if (!db) return;
+    userName = entered;
+    isHost = entered.toLocaleLowerCase("nl-BE") === "hans";
+    const id = safeId(userName);
+    try {
+      const personRef = doc(peopleRef(), id);
+      await setDoc(personRef, { name:userName, joinedAt:serverTimestamp() }, {merge:true});
+      login.classList.add("hidden");
+      if (isHost) host.classList.remove("hidden");
+      else participant.classList.remove("hidden");
+      $("hello").textContent = "Welkom, " + userName;
+      listen();
+    } catch (e) { $("loginError").textContent = "Aanmelden lukte niet: " + e.message; }
+  };
+
+  function listen() {
+    unsubGame = onSnapshot(gameRef(), snap => {
+      gameData = snap.exists() ? snap.data() : { active:false, locked:true, round:0 };
+      render();
+    });
+    unsubVotes = onSnapshot(votesRef(), snap => {
+      voteData = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+      render();
+    });
+    unsubPeople = onSnapshot(peopleRef(), snap => {
+      peopleData = snap.docs.map(d => d.data()).sort((a,b) => a.name.localeCompare(b.name,"nl"));
+      render();
+    });
+  }
+
+  function render() {
+    if (!gameData) return;
+    const active = !!gameData.active && !gameData.locked;
+    const count = voteData.length;
+    const total = peopleData.length;
+    if (!isHost) {
+      $("participantStatus").textContent = active ? "Het verhaal is gestart. Breng je stem uit!" : (gameData.locked && gameData.round > 0 ? "De stemming is afgesloten. Wacht op het volgende verhaal." : "Wachten tot Hans het verhaal start.");
+      $("voteButtons").classList.toggle("hidden", !active || voteData.some(v => v.id === safeId(userName)));
+      $("voted").classList.toggle("hidden", !active || !voteData.some(v => v.id === safeId(userName)));
+      if (gameData.locked && gameData.round > 0) $("voted").classList.add("hidden");
+      $("voteTrue").disabled = !active;
+      $("voteFake").disabled = !active;
+    } else {
+      $("hostStatus").textContent = active ? "Stemming loopt – verhaal " + gameData.round : (gameData.round > 0 && gameData.locked ? "Stemming afgesloten." : "Klaar voor het volgende verhaal.");
+      $("hostCount").textContent = count + " van " + total + " deelnemers hebben gestemd.";
+      $("voteCount").textContent = count + " stemmen";
+      const hansVoted = voteData.some(v => v.id === safeId(userName));
+      $("hostVoteButtons").classList.toggle("hidden", !active || hansVoted);
+      $("hostVoted").classList.toggle("hidden", !active || !hansVoted);
+      $("hostVoteTrue").disabled = !active;
+      $("hostVoteFake").disabled = !active;
+      $("start").disabled = active;
+      $("stop").disabled = !active;
+      $("reset").disabled = active || gameData.round === 0;
+      $("results").innerHTML = "";
+      if (!gameData.locked && gameData.round > 0) {
+        $("results").innerHTML = '<p class="muted">Stemmen zijn nog verborgen tot STOP.</p>';
+      } else if (gameData.round > 0) {
+        const sorted = [...voteData].sort((a,b) => a.name.localeCompare(b.name,"nl"));
+        for (const v of sorted) {
+          const line = document.createElement("div"); line.className = "row";
+          const n = document.createElement("span"); n.textContent = v.name;
+          const answer = document.createElement("span"); answer.className = "pill " + (v.choice === "ECHT" ? "echt" : "fake"); answer.textContent = v.choice;
+          line.append(n,answer); $("results").append(line);
+        }
+        $("download").disabled = sorted.length === 0;
+      } else {
+        $("results").innerHTML = '<p class="muted">Na STOP verschijnen hier de namen en stemmen.</p>';
+        $("download").disabled = true;
+      }
+      $("people").textContent = peopleData.length ? peopleData.map(p=>p.name).join(" · ") : "Nog niemand aangemeld.";
+    }
+  }
+
+  async function cast(choice) {
+    if (!gameData?.active || gameData.locked) return;
+    const id = safeId(userName);
+    try {
+      await runTransaction(db, async tx => {
+        const g = await tx.get(gameRef());
+        if (!g.exists() || !g.data().active || g.data().locked) throw new Error("De stemming is al afgesloten.");
+        const vRef = doc(votesRef(), id);
+        const old = await tx.get(vRef);
+        if (old.exists()) throw new Error("Je hebt al gestemd.");
+        tx.set(vRef, { name:userName, choice, round:g.data().round, createdAt:serverTimestamp() });
+      });
+    } catch (e) { alert(e.message); }
+  }
+  $("voteTrue").onclick = () => cast("ECHT");
+  $("voteFake").onclick = () => cast("FAKE");
+  $("hostVoteTrue").onclick = () => cast("ECHT");
+  $("hostVoteFake").onclick = () => cast("FAKE");
+
+  $("start").onclick = async () => {
+    const snap = await getDoc(gameRef());
+    const current = snap.exists() ? snap.data() : {};
+    await setDoc(gameRef(), { active:true, locked:false, round:(current.round || 0)+1, startedAt:serverTimestamp() }, {merge:true});
+  };
+  $("stop").onclick = async () => {
+    await setDoc(gameRef(), { active:false, locked:true, stoppedAt:serverTimestamp() }, {merge:true});
+  };
+  $("reset").onclick = async () => {
+    if (!confirm("Alle stemmen van deze ronde wissen en klaarzetten voor een nieuw verhaal?")) return;
+    const snap = await getDocs(votesRef());
+    await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+    await setDoc(gameRef(), { active:false, locked:true }, {merge:true});
+    $("results").innerHTML = '<p class="muted">Klaar voor het volgende verhaal.</p>';
+  };
+
+  $("download").onclick = () => {
+    const rows = [...$("results").querySelectorAll(".row")].map(r => [r.children[0].textContent, r.children[1].textContent]);
+    const canvas = document.createElement("canvas");
+    const width = 900, rowH = 76, top = 170;
+    canvas.width = width; canvas.height = top + rows.length * rowH + 55;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f3f5f8"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#17263b"; ctx.fillRect(0,0,width,130);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 42px system-ui"; ctx.fillText("ECHT OF FAKE", 42, 62);
+    ctx.font = "24px system-ui"; ctx.fillText("Resultaten – verhaal " + (gameData?.round || ""), 42, 101);
+    rows.forEach((r,i) => {
+      const y = top + i*rowH;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(28,y,width-56,rowH-8);
+      ctx.fillStyle = "#182334"; ctx.font = "bold 27px system-ui"; ctx.fillText(r[0],52,y+43);
+      ctx.fillStyle = r[1] === "ECHT" ? "#237b55" : "#b83c43";
+      ctx.font = "bold 25px system-ui"; ctx.textAlign = "right"; ctx.fillText(r[1],width-52,y+43); ctx.textAlign = "left";
+    });
+    ctx.fillStyle = "#647184"; ctx.font = "18px system-ui";
+    ctx.fillText("Totaal: " + rows.length + " stemmen", 42, canvas.height-18);
+    const a = document.createElement("a");
+    a.download = "echt-of-fake-resultaten.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  };
+</script>
+</body>
+</html>
