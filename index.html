@@ -86,7 +86,7 @@
   <header>
     <img src="./kb26-mark.webp" style="display:block !important;width:48px !important;height:48px !important;max-width:48px !important;max-height:48px !important;min-width:48px !important;min-height:48px !important;object-fit:cover !important;flex:0 0 48px !important;" alt="Kerst Battle 2026">
     <h1>ECHT OF FAKE?</h1>
-    <div class="sub">Christmas Battle 2026 · Iedereen stemt via zijn eigen smartphone</div>
+    <div class="sub">Kerst Battle 2026 · Iedereen stemt via zijn eigen smartphone</div>
   </header>
 
   <section id="login" class="card">
@@ -94,7 +94,7 @@
     <input id="name" maxlength="30" autocomplete="name" placeholder="Geef je naam in">
     <div style="height:12px"></div>
     <button id="join" class="primary">Deelnemen</button>
-    <p class="notice">Gelieve je aan te melden met je voornaam.</p>
+    <p class="notice">De presentator meldt zich aan met de naam <b>Hans</b>. Andere deelnemers geven hun eigen naam in.</p>
     <p id="loginError" class="notice" role="alert"></p>
   </section>
 
@@ -216,20 +216,28 @@
     const total = peopleData.length;
     if (!isHost) {
       $("participantStatus").textContent = active ? "Het verhaal is gestart. Breng je stem uit!" : (gameData.locked && gameData.round > 0 ? "De stemming is afgesloten. Wacht op het volgende verhaal." : "Wachten tot Hans het verhaal start.");
-      $("voteButtons").classList.toggle("hidden", !active || voteData.some(v => v.id === safeId(userName)));
-      $("voted").classList.toggle("hidden", !active || !voteData.some(v => v.id === safeId(userName)));
-      if (gameData.locked && gameData.round > 0) $("voted").classList.add("hidden");
+      const myVote = voteData.find(v => v.id === safeId(userName) && v.round === gameData.round);
+      // Houd beide stemknoppen zichtbaar zolang Hans de stemming niet heeft afgesloten.
+      $("voteButtons").classList.toggle("hidden", !active);
+      $("voted").classList.toggle("hidden", !active || !myVote);
+      if (myVote) $("voted").textContent = "Je huidige keuze: " + myVote.choice + ". Je kan nog wijzigen tot Hans op STOP drukt.";
       $("voteTrue").disabled = !active;
       $("voteFake").disabled = !active;
+      $("voteTrue").style.outline = myVote?.choice === "ECHT" ? "3px solid #f4c542" : "none";
+      $("voteFake").style.outline = myVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
     } else {
       $("hostStatus").textContent = active ? "Stemming loopt – verhaal " + gameData.round : (gameData.round > 0 && gameData.locked ? "Stemming afgesloten." : "Klaar voor het volgende verhaal.");
       $("hostCount").textContent = count + " van " + total + " deelnemers hebben gestemd.";
       $("voteCount").textContent = count + " stemmen";
-      const hansVoted = voteData.some(v => v.id === safeId(userName));
-      $("hostVoteButtons").classList.toggle("hidden", !active || hansVoted);
-      $("hostVoted").classList.toggle("hidden", !active || !hansVoted);
+      const hansVote = voteData.find(v => v.id === safeId(userName) && v.round === gameData.round);
+      // Hans kan ook zijn eigen keuze aanpassen zolang de stemming openstaat.
+      $("hostVoteButtons").classList.toggle("hidden", !active);
+      $("hostVoted").classList.toggle("hidden", !active || !hansVote);
+      if (hansVote) $("hostVoted").textContent = "Je huidige keuze: " + hansVote.choice + ". Je kan nog wijzigen tot STOP.";
       $("hostVoteTrue").disabled = !active;
       $("hostVoteFake").disabled = !active;
+      $("hostVoteTrue").style.outline = hansVote?.choice === "ECHT" ? "3px solid #f4c542" : "none";
+      $("hostVoteFake").style.outline = hansVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
       $("start").disabled = active;
       $("stop").disabled = !active;
       $("reset").disabled = active || gameData.round === 0;
@@ -322,11 +330,12 @@
     try {
       await runTransaction(db, async tx => {
         const g = await tx.get(gameRef());
-        if (!g.exists() || !g.data().active || g.data().locked) throw new Error("De stemming is al afgesloten.");
+        if (!g.exists() || !g.data().active || g.data().locked || g.data().round !== gameData.round) {
+          throw new Error("Hans heeft de stemming afgesloten.");
+        }
         const vRef = doc(votesRef(), id);
-        const old = await tx.get(vRef);
-        if (old.exists()) throw new Error("Je hebt al gestemd.");
-        tx.set(vRef, { name:userName, choice, round:g.data().round, createdAt:serverTimestamp() });
+        // Elke nieuwe druk vervangt de vorige keuze; STOP legt de laatst gekozen waarde vast.
+        tx.set(vRef, { name:userName, choice, round:g.data().round, updatedAt:serverTimestamp() });
       });
     } catch (e) { alert(e.message); }
   }

@@ -1,58 +1,12 @@
-ECHT OF FAKE – STARTPAKKET
+ECHT OF FAKE – KERST BATTLE
 
-Inhoud
-- index.html: de smartphone-webapp
-- firestore.rules: tijdelijke testregels voor Firestore
+Upload index.html en kb26-mark.webp naar de hoofdmap van je GitHub Pages-repository.
+De Firebase-configuratie blijft dezelfde.
 
-Belangrijk
-De Firebase-configuratie van het aparte project echt-of-fake is ingevuld. Dit staat volledig los van het eerdere project de-mol-qr. Controleer of Cloud Firestore in het project echt-of-fake actief is. De app gebruikt standaard de Firestore-database '(default)'.
-De naam 'Hans' geeft in deze prototypeversie het presentatorscherm. Dit is nog geen beveiligde beheerder-login.
-Gebruik de app eerst alleen in een besloten testgroep. Voor publiek gebruik moeten de beheerder en stemacties server-side beveiligd worden.
-
-Firebase instellen
-1. Open https://console.firebase.google.com/project/echt-of-fake/firestore en maak Cloud Firestore aan als dat nog niet gebeurd is (kies de database '(default)').
-2. Ga naar Firestore > Rules en publiceer de inhoud van firestore.rules voor de eerste test.
-3. Upload index.html naar een GitHub-repository en activeer GitHub Pages via Settings > Pages.
-
-Spelen
-1. Open de GitHub Pages-link op Hans' smartphone.
-2. Hans meldt zich aan met de naam Hans.
-3. Andere deelnemers openen dezelfde link via een QR-code en geven hun naam in.
-4. Hans drukt START; iedereen kan ECHT of FAKE kiezen.
-5. Hans drukt STOP; stemmen worden vergrendeld en het overzicht verschijnt.
-6. Hans drukt RESET voor een volgende ronde. Deelnemers blijven aangemeld.
-
-QR-code
-Maak een QR-code van de uiteindelijke GitHub Pages-link. De QR-code hoeft niet te veranderen.
-
-Nog te verbeteren voor de definitieve versie
-- Beveiligde beheerderstoegang voor Hans (niet alleen op basis van de naam).
-- Betrouwbare deelnemersidentiteit, zodat dezelfde persoon niet onder meerdere namen kan stemmen.
-- Screenshot/export van het resultatenoverzicht als echte afbeelding.
-- Afhandeling van dubbele namen en opnieuw verbinden na netwerkonderbreking.
-
-
-Deelnemersbeheer
-- In het beheerdersscherm kan Hans deelnemers toevoegen, hernoemen en verwijderen.
-- Deelnemersbeheer is geblokkeerd zolang een stemming actief is.
-- Verwijderen of hernoemen past geen eerder opgeslagen stemmen aan.
-- Hans kan niet via de deelnemerslijst verwijderd worden.
-
-
-Live deelnemerslijst – bijgewerkt
-- De deelnemerslijst heeft nu een eigen directe Firestore-listener en wordt opnieuw getekend bij elke wijziging.
-- De lijst werkt ook bij als de spelstatus nog aan het laden is.
-- Als Firestore een listenerfout teruggeeft, wordt die zichtbaar in het deelnemersvak in plaats van stil te falen.
-
-
-Kerstcup / Kerst Battle-thema
-- De vormgeving gebruikt een donkere winterse achtergrond, ijsblauwe accenten, goud en rood.
-- Het aangeleverde Kerst Battle 2026-logo staat in kerst-battle-2026.webp.
-- Upload zowel index.html als kerst-battle-2026.webp naar de root van dezelfde GitHub Pages-repository.
-
-
-Logo hard-fix (cache-proof)
-- Het logo is nu maximaal 48 x 48 px, ook op mobiele schermen.
-- De afbeelding kreeg een nieuwe bestandsnaam: kb26-mark.webp.
-- Upload dus zowel index.html als kb26-mark.webp naar GitHub Pages.
-- Verwijder eventueel de oude kerst-battle-2026.webp uit de repository; die wordt niet meer gebruikt.
+Stemmen aanpassen tot STOP:
+- ECHT en FAKE blijven zichtbaar zolang de stemming actief is.
+- Deelnemers kunnen hun keuze meerdere keren wijzigen.
+- De laatst gekozen optie wordt realtime naar Firestore verstuurd.
+- De gekozen knop krijgt een gouden rand en de huidige keuze wordt vermeld.
+- Hans drukt STOP om de stemming te sluiten. Vanaf dan kunnen stemmen niet meer aangepast worden.
+- Na STOP verschijnt het stemmenoverzicht.
