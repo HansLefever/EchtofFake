@@ -127,7 +127,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="row"><b>Stemmenoverzicht</b><span id="voteCount" class="muted">0 stemmen</span></div>
+      <div class="row"><b>Live stemmenoverzicht</b><span id="voteCount" class="muted">0 / 0 gestemd</span></div>
       <div id="results"><p class="muted">Na STOP verschijnen hier de namen en stemmen.</p></div>
       <button id="download" class="primary small" style="margin-top:14px" disabled>Bewaar resultaten als afbeelding</button>
       <p class="notice">Je kan ook de gewone schermafbeeldingfunctie van je gsm gebruiken.</p>
@@ -212,8 +212,11 @@
   function render() {
     if (!gameData) return;
     const active = !!gameData.active && !gameData.locked;
-    const count = voteData.length;
+    // Tel uitsluitend stemmen van de huidige ronde en van gekende deelnemers.
+    const currentVotes = voteData.filter(v => v.round === gameData.round);
     const total = peopleData.length;
+    const votedIds = new Set(currentVotes.map(v => v.id));
+    const votedCount = peopleData.filter(p => votedIds.has(safeId(p.name || ""))).length;
     if (!isHost) {
       $("participantStatus").textContent = active ? "Het verhaal is gestart. Breng je stem uit!" : (gameData.locked && gameData.round > 0 ? "De stemming is afgesloten. Wacht op het volgende verhaal." : "Wachten tot Hans het verhaal start.");
       const myVote = voteData.find(v => v.id === safeId(userName) && v.round === gameData.round);
@@ -227,8 +230,9 @@
       $("voteFake").style.outline = myVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
     } else {
       $("hostStatus").textContent = active ? "Stemming loopt – verhaal " + gameData.round : (gameData.round > 0 && gameData.locked ? "Stemming afgesloten." : "Klaar voor het volgende verhaal.");
-      $("hostCount").textContent = count + " van " + total + " deelnemers hebben gestemd.";
-      $("voteCount").textContent = count + " stemmen";
+      $("hostCount").textContent = votedCount + " van " + total + " deelnemers hebben gestemd." +
+        (active && votedCount < total ? " Nog " + (total - votedCount) + " te gaan." : "");
+      $("voteCount").textContent = votedCount + " / " + total + " gestemd";
       const hansVote = voteData.find(v => v.id === safeId(userName) && v.round === gameData.round);
       // Hans kan ook zijn eigen keuze aanpassen zolang de stemming openstaat.
       $("hostVoteButtons").classList.toggle("hidden", !active);
@@ -239,22 +243,37 @@
       $("hostVoteTrue").style.outline = hansVote?.choice === "ECHT" ? "3px solid #f4c542" : "none";
       $("hostVoteFake").style.outline = hansVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
       $("start").disabled = active;
-      $("stop").disabled = !active;
+      // STOP kan pas wanneer elke aangemelde deelnemer (ook Hans) gestemd heeft.
+      $("stop").disabled = !active || total === 0 || votedCount !== total;
       $("reset").disabled = active || gameData.round === 0;
       $("results").innerHTML = "";
-      if (!gameData.locked && gameData.round > 0) {
-        $("results").innerHTML = '<p class="muted">Stemmen zijn nog verborgen tot STOP.</p>';
-      } else if (gameData.round > 0) {
-        const sorted = [...voteData].sort((a,b) => a.name.localeCompare(b.name,"nl"));
-        for (const v of sorted) {
+      if (active || gameData.round > 0) {
+        const sortedPeople = [...peopleData].sort((a,b) => (a.name || "").localeCompare(b.name || "", "nl"));
+        for (const person of sortedPeople) {
+          const v = currentVotes.find(vote => vote.id === safeId(person.name || ""));
           const line = document.createElement("div"); line.className = "row";
-          const n = document.createElement("span"); n.textContent = v.name;
-          const answer = document.createElement("span"); answer.className = "pill " + (v.choice === "ECHT" ? "echt" : "fake"); answer.textContent = v.choice;
+          const n = document.createElement("span"); n.textContent = person.name || "(naamloos)";
+          const answer = document.createElement("span");
+          if (v) {
+            answer.className = "pill " + (v.choice === "ECHT" ? "echt" : "fake");
+            answer.textContent = v.choice;
+          } else {
+            answer.className = "pill wait";
+            answer.textContent = "Nog niet gestemd";
+          }
           line.append(n,answer); $("results").append(line);
         }
-        $("download").disabled = sorted.length === 0;
+        if (active) {
+          const note = document.createElement("p");
+          note.className = "notice";
+          note.textContent = votedCount === total && total > 0
+            ? "Iedereen heeft gestemd. Je kan nu op STOP drukken."
+            : "De keuzes worden live bijgewerkt. STOP wordt actief zodra iedereen gestemd heeft.";
+          $("results").prepend(note);
+        }
+        $("download").disabled = active || votedCount === 0;
       } else {
-        $("results").innerHTML = '<p class="muted">Na STOP verschijnen hier de namen en stemmen.</p>';
+        $("results").innerHTML = '<p class="muted">Na START verschijnen hier live de namen en stemmen.</p>';
         $("download").disabled = true;
       }
     }
