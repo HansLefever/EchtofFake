@@ -229,7 +229,7 @@
       $("voteTrue").style.outline = myVote?.choice === "ECHT" ? "3px solid #f4c542" : "none";
       $("voteFake").style.outline = myVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
     } else {
-      $("hostStatus").textContent = active ? "Stemming loopt – verhaal " + gameData.round : (gameData.round > 0 && gameData.locked ? "Stemming afgesloten." : "Klaar voor het volgende verhaal.");
+      $("hostStatus").textContent = active ? "Stemming loopt" : (gameData.round > 0 && gameData.locked ? "Stemming afgesloten." : "Klaar voor het volgende verhaal.");
       $("hostCount").textContent = votedCount + " van " + total + " deelnemers hebben gestemd." +
         (active && votedCount < total ? " Nog " + (total - votedCount) + " te gaan." : "");
       $("voteCount").textContent = votedCount + " / " + total + " gestemd";
