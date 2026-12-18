@@ -1,4 +1,14 @@
-Vervang index.html in de root van je GitHub Pages-repository door de meegeleverde versie.
-Laat kb26-mark.webp in dezelfde map staan.
+Echt of Fake – Kerst Battle 2026
 
-Tijdens een actieve stemming toont het beheerscherm enkel “Stemming loopt” (zonder verhaalnummer). De knop STOP wordt pas actief wanneer alle deelnemers, inclusief Hans, gestemd hebben.
+Aanpassing:
+- De knop STOP is actief zodra een stemming loopt.
+- Je kan de stemming dus op elk moment afbreken, ook als niet iedereen gestemd heeft.
+- Het live stemmenoverzicht blijft behouden.
+- Tijdens een stemming wordt bovenaan enkel 'Stemming loopt' getoond, zonder verhaalnummer.
+
+Installatie:
+1. Vervang index.html in de root van je GitHub Pages repository door deze versie.
+2. Laat kb26-mark.webp in dezelfde map staan als index.html.
+3. Commit/push de wijziging en herlaad de website.
+
+Let op: kb26-mark.webp is niet opgenomen in deze ZIP. Behoud het bestaande afbeeldingsbestand in je repository.

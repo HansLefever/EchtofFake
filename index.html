@@ -243,8 +243,8 @@
       $("hostVoteTrue").style.outline = hansVote?.choice === "ECHT" ? "3px solid #f4c542" : "none";
       $("hostVoteFake").style.outline = hansVote?.choice === "FAKE" ? "3px solid #f4c542" : "none";
       $("start").disabled = active;
-      // STOP kan pas wanneer elke aangemelde deelnemer (ook Hans) gestemd heeft.
-      $("stop").disabled = !active || total === 0 || votedCount !== total;
+      // STOP blijft actief zolang de stemming loopt, ook als niet iedereen gestemd heeft.
+      $("stop").disabled = !active;
       $("reset").disabled = active || gameData.round === 0;
       $("results").innerHTML = "";
       if (active || gameData.round > 0) {
